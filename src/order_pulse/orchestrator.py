@@ -7,8 +7,8 @@ from order_pulse.protocols import (
     CourierUpdateGenerator,
     OrderEventGenerator,
     RecordSink,
+    RecordValidator,
 )
-from order_pulse.rules import QualityValidator
 
 
 class OrderPulsePipeline:
@@ -18,7 +18,7 @@ class OrderPulsePipeline:
         self,
         order_generator: OrderEventGenerator,
         courier_generator: CourierUpdateGenerator,
-        validator: QualityValidator,
+        validator: RecordValidator,
         valid_sink: RecordSink,
         quarantine_sink: RecordSink,
     ) -> None:
