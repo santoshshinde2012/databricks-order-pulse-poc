@@ -63,13 +63,28 @@ SEQUENCE BY updated_at_epoch
 COLUMNS * EXCEPT (ingested_at)
 STORED AS SCD TYPE 1;
 
-CREATE OR REFRESH MATERIALIZED VIEW workspace.order_pulse_gold.fulfilled_orders
+-- The column mask is declared on the materialized view itself, as Databricks recommends
+-- for pipeline-managed tables. The stored value stays unchanged, and the mask is applied
+-- whenever the column is queried, based on the group membership of the reader.
+CREATE OR REFRESH MATERIALIZED VIEW workspace.order_pulse_gold.fulfilled_orders (
+  order_id STRING,
+  customer_id STRING,
+  customer_email STRING MASK workspace.order_pulse_silver.mask_customer_email,
+  region STRING,
+  status STRING,
+  gross_amount DOUBLE,
+  discount_amount DOUBLE,
+  net_amount DOUBLE,
+  carrier STRING,
+  shipment_milestone STRING,
+  delivery_hours DOUBLE
+)
 COMMENT 'Business-ready serving contract at one row per order joining courier delivery metrics.'
 AS
 SELECT
   o.order_id,
   o.customer_id,
-  workspace.order_pulse_silver.mask_customer_email(o.customer_email) AS customer_email,
+  o.customer_email,
   o.region,
   o.status,
   o.gross_amount,

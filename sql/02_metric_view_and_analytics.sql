@@ -15,7 +15,7 @@ AS $$
 version: 1.1
 comment: "Semantic KPI layer for Retail Order Pulse."
 source: workspace.order_pulse_gold.fulfilled_orders
-dimensions:
+fields:
   - name: region
     expr: region
   - name: status
@@ -34,10 +34,15 @@ measures:
 $$;
 
 -- Query A: confirm the column mask on customer_email in the Gold serving contract.
+-- Readers outside the pii_readers group see ***@example.invalid.
+-- Query A2 shows the mask attached to the column.
 SELECT order_id, customer_email, region, status
 FROM workspace.order_pulse_gold.fulfilled_orders
 ORDER BY order_id
 LIMIT 10;
+
+-- Query A2: show the mask attached to customer_email on the Gold materialized view.
+DESCRIBE TABLE EXTENDED workspace.order_pulse_gold.fulfilled_orders;
 
 -- Query B: regional KPIs computed directly from the Gold serving contract.
 SELECT
