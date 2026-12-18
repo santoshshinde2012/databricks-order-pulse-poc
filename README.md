@@ -26,7 +26,7 @@ The data moves through the classic medallion layers, all governed by Unity Catal
 - **Landing volume:** two small JSON files, one with order events and one with courier updates.
 - **Bronze:** Auto Loader reads the landing files into `orders_raw` (29 rows) and `courier_updates_raw` (25 rows). Nothing is cleaned here.
 - **Silver:** bad rows are copied to `orders_quarantine` (2 rows). Expectations drop the same bad rows from `orders_validated` (27 rows). AUTO CDC (SCD Type 1) keeps the latest status per order in `orders_current` (25 rows), even when an older update arrives late.
-- **Gold:** the materialized view `fulfilled_orders` (25 rows) joins each current order with its courier update and masks the customer email. The metric view `order_pulse_metrics` defines net revenue, order count, refund rate, and average delivery hours once, for SQL, dashboards, and Genie.
+- **Gold:** the materialized view `fulfilled_orders` (25 rows) joins each current order with its courier update. A Unity Catalog column mask on `customer_email` is declared on the materialized view, so readers outside the `pii_readers` group see masked emails. The metric view `order_pulse_metrics` defines net revenue, order count, refund rate, and average delivery hours once, for SQL, dashboards, and Genie.
 - **Optional track:** Lakebase Postgres for fast order lookups, described under [Optional Lakebase Track](#optional-lakebase-track).
 
 ## Sample Data
@@ -62,7 +62,7 @@ databricks-order-pulse-poc/
 │   └── order_pulse_lakeflow.sql          Lakeflow Spark Declarative Pipeline (Bronze to Gold)
 ├── optional_paid_track/      Lakebase sync notes, app lookup stub, MCP tool spec, return policy
 ├── docs/results/             Real screenshots from the live Databricks Free Edition run
-├── databricks.yml            Asset Bundle definition
+├── databricks.yml            Declarative Automation Bundle definition
 ├── LICENSE
 └── README.md
 ```
@@ -71,7 +71,7 @@ databricks-order-pulse-poc/
 
 - Python 3.10 or newer.
 - A Databricks Free Edition workspace (or any workspace with Unity Catalog and serverless compute).
-- Optional: the Databricks CLI, for uploading files and deploying the Asset Bundle.
+- Optional: the Databricks CLI, for uploading files and deploying the Declarative Automation Bundle (formerly called an Asset Bundle).
 
 ## Quickstart (Local)
 
@@ -125,7 +125,7 @@ databricks fs cp ./output/landing/courier_updates.jsonl dbfs:/Volumes/workspace/
 
 In the workspace, create a Lakeflow Spark Declarative Pipeline, add `pipelines/order_pulse_lakeflow.sql` as its source, choose serverless compute, and select **Run pipeline**.
 
-Or use the Asset Bundle:
+Or use the Declarative Automation Bundle:
 
 ```bash
 databricks bundle deploy -t free_edition
@@ -136,7 +136,7 @@ The pipeline creates the 6 tables listed in [Live Results](#live-results).
 
 ### 4. Create the Metric View and Check the KPIs
 
-Import `sql/02_metric_view_and_analytics.sql` into the SQL Editor and run each statement in order. It creates the metric view `workspace.order_pulse_gold.order_pulse_metrics`, checks the email mask (Query A), returns the regional KPIs from the Gold table (Query B), and reads the same measures from the metric view (Query C).
+Import `sql/02_metric_view_and_analytics.sql` into the SQL Editor and run each statement in order. It creates the metric view `workspace.order_pulse_gold.order_pulse_metrics`, checks the email mask (Query A) and shows the mask definition (Query A2), returns the regional KPIs from the Gold table (Query B), and reads the same measures from the metric view (Query C).
 
 ### 5. Ask Genie
 
@@ -186,7 +186,7 @@ In plain words: south leads on net revenue, north has the highest refund rate, a
 
 ### Governance, Metric View, and Genie Agent
 
-- **Column mask:** `customer_email` returns `***@example.invalid` on every row of the Gold table.
+- **Column mask:** `customer_email` returns `***@example.invalid` on every row of the Gold table for readers outside the `pii_readers` group. In the live run, the masking function was called inside the Gold query. The pipeline now declares the same function as a Unity Catalog column mask on the materialized view, which is the approach Databricks documents for pipeline-managed tables. This change has not been re-run live yet.
 - **Metric view:** `workspace.order_pulse_gold.order_pulse_metrics` was created and verified.
 - **Genie Agent:** the `Retail Order Pulse` agent answered "What is net revenue and refund rate by region?" with a bar chart and a regional breakdown that match the SQL results to the cent.
 
@@ -257,6 +257,8 @@ The tests cover deterministic generation, out-of-order status updates, schema dr
 - Import `sql/02_metric_view_and_analytics.sql` into the SQL Editor instead of pasting it, so the YAML indentation of the metric view definition is preserved.
 - Upload only `orders_raw_batch.jsonl` for orders. The Bronze loader reads `orders_raw*.jsonl`, so also uploading `orders_raw.jsonl` would load the good rows twice.
 - Use serverless compute only. Free Edition provides serverless pipelines and SQL warehouses.
+- Free Edition allows one SQL warehouse, limited to 2X-Small, and one active Lakeflow pipeline per pipeline type.
+- Free Edition allows one Lakebase project per account, with scale-to-zero compute.
 - On another workspace, replace the catalog name `workspace` in the SQL and pipeline files with your own catalog, and pass `--var catalog=<your-catalog>` when deploying the bundle.
 
 ## Troubleshooting
