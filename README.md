@@ -148,7 +148,11 @@ Import `sql/02_metric_view_and_analytics.sql` into the SQL Editor and run each s
 
 ### Optional Lakebase Track
 
-The Lakebase Postgres projects page is reachable on Free Edition. `optional_paid_track/lakebase_sync.sql` describes how to create a Lakebase Postgres project, sync `fulfilled_orders` into it as a read-only triggered synced table, and add a small writable table for delivery notes. The folder also holds a small read-only order lookup stub, an MCP tool spec, and a sample return policy.
+Lakebase Postgres runs on Free Edition. The `order-pulse-lakebase` project (Postgres 18, with scale-to-zero compute) was created and verified live there. In the Lakebase SQL Editor, the writable `customer_delivery_notes` table was created, one delivery note was inserted, and the query returned `ORD-00001 | Leave package at front gate`, as shown in [Live Results](#live-results).
+
+Synced Tables are also available on Free Edition, with two sync modes: **On-demand** and **Continuous**. A synced table copies a Unity Catalog table into Postgres as a read-only table for fast lookups. There is one platform rule to plan for: a table with Unity Catalog row filters or column masks cannot be synced. Creating a synced table from `workspace.order_pulse_gold.fulfilled_orders` was rejected because that table carries the `customer_email` column mask. Keep the column mask on the governed Gold table, and sync a separate serving projection without row filters or column masks, such as a view or table that leaves out `customer_email`, instead.
+
+`optional_paid_track/lakebase_sync.sql` holds the delivery notes table and notes on this rule. The folder also holds a small read-only order lookup stub, an MCP tool spec, and a sample return policy.
 
 ## Live Results
 
@@ -202,9 +206,13 @@ In plain words: south leads on net revenue, north has the highest refund rate, a
 
 ### Lakebase Postgres
 
-![Lakebase Postgres Database Projects page with the Create project button enabled](docs/results/04-lakebase-compute.png)
+![Lakebase SQL Editor showing the customer_delivery_notes table created, one note inserted, and the row ORD-00001 with the note Leave package at front gate](docs/results/04-lakebase-compute.png)
 
-*The Lakebase Postgres projects page on Free Edition, with project creation available.*
+*The Lakebase SQL Editor on the `order-pulse-lakebase` project. The delivery notes table was created, one note was inserted, and the query returns `ORD-00001 | Leave package at front gate`.*
+
+- **Lakebase project:** `order-pulse-lakebase` is active on Free Edition with Postgres 18 and scale-to-zero compute.
+- **Operational writes:** `customer_delivery_notes` was created, one row was inserted, and the `SELECT` returned that row.
+- **Synced Tables:** Free Edition offers the On-demand and Continuous sync modes. Syncing `fulfilled_orders` directly was rejected because a table cannot have both row or column security and a synced table, so a synced table should read from a non-masked serving projection while the column mask stays on the Gold table.
 
 ## Databricks Objects
 
@@ -280,7 +288,7 @@ The tests cover deterministic generation, out-of-order status updates, schema dr
 
 ## Cost
 
-The core track (Unity Catalog, Lakeflow pipeline, serverless SQL warehouse, metric view, and Genie Agent) ran on Databricks Free Edition at no cost, within its fair-usage limits. The optional Lakebase track can be explored from the Free Edition Lakebase projects page.
+The core track (Unity Catalog, Lakeflow pipeline, serverless SQL warehouse, metric view, and Genie Agent) ran on Databricks Free Edition at no cost, within its fair-usage limits. The optional Lakebase track also ran on Free Edition: the Lakebase project was created, and the delivery notes table was created, written, and queried there.
 
 ## License
 
