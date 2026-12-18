@@ -48,8 +48,6 @@ The Lakeflow Spark Declarative Pipeline `retail_order_pulse_pipeline` finished w
 
 ![Lakeflow pipeline graph with all six tables completed](docs/results/03-lakeflow-pipeline-graph.png)
 
-![Data quality and medallion flow with the live record counts](docs/results/chart-pipeline-quality-funnel.png)
-
 ### Gold regional KPIs
 
 | Region | Orders | Net revenue | Refund rate | Avg delivery hours |
@@ -62,8 +60,6 @@ The Lakeflow Spark Declarative Pipeline `retail_order_pulse_pipeline` finished w
 In plain words: south leads on net revenue, north has the highest refund rate, and east has no refunds but the slowest deliveries.
 
 ![SQL Editor result for the Gold regional KPI query](docs/results/01-sql-gold-kpis.png)
-
-![Regional KPI charts built from the live Gold results](docs/results/chart-regional-kpis.png)
 
 ### Governance, metric view, and Genie Agent
 
