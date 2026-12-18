@@ -132,6 +132,8 @@ databricks bundle deploy -t free_edition
 databricks bundle run order_pulse_medallion -t free_edition
 ```
 
+The pipeline reads every file in its `transformations/` folder, so keep only `order_pulse_lakeflow.sql` there.
+
 The pipeline creates the 6 tables listed in [Live Results](#live-results).
 
 ### 4. Create the Metric View and Check the KPIs
@@ -150,7 +152,7 @@ The Lakebase Postgres projects page is reachable on Free Edition. `optional_paid
 
 ## Live Results
 
-The full flow was run on Databricks Free Edition with the `workspace` catalog and the 2X-Small Serverless Starter Warehouse. All images below are real screenshots from that run.
+The whole flow was verified end to end on Databricks Free Edition with the `workspace` catalog and the 2X-Small Serverless Starter Warehouse, using the SQL and pipeline files in this repository unchanged. All images below are real screenshots from that run.
 
 ### Lakeflow Pipeline
 
@@ -180,17 +182,21 @@ The pipeline `retail_order_pulse_pipeline` finished with all 6 tables green, 0 e
 
 In plain words: south leads on net revenue, north has the highest refund rate, and east has no refunds but the slowest deliveries.
 
-![SQL Editor showing the regional KPI query and its four result rows](docs/results/01-sql-gold-kpis.png)
+![SQL Editor showing Query C, which reads the regional KPIs from the metric view](docs/results/01-sql-gold-kpis.png)
 
-*The regional KPI query in the SQL Editor, with one row per region.*
+*Query C in the SQL Editor, reading the regional KPIs from the metric view. It returns the same numbers as Query B on the Gold table.*
 
 ### Governance, Metric View, and Genie Agent
 
-- **Column mask:** `customer_email` returns `***@example.invalid` on every row of the Gold table for readers outside the `pii_readers` group. In the live run, the masking function was called inside the Gold query. The pipeline now declares the same function as a Unity Catalog column mask on the materialized view, which is the approach Databricks documents for pipeline-managed tables. This change has not been re-run live yet.
-- **Metric view:** `workspace.order_pulse_gold.order_pulse_metrics` was created and verified.
-- **Genie Agent:** the `Retail Order Pulse` agent answered "What is net revenue and refund rate by region?" with a bar chart and a regional breakdown that match the SQL results to the cent.
+- **Column mask:** the Unity Catalog column mask declared on the Gold materialized view works. Query A returns `***@example.invalid` for `customer_email` on every row, and Query A2 (`DESCRIBE TABLE EXTENDED`) lists `customer_email` under `# Column Masks` with `workspace.order_pulse_silver.mask_customer_email`.
+- **Metric view:** `workspace.order_pulse_gold.order_pulse_metrics` was created, and Query C returns the same regional numbers as Query B.
+- **Genie Agent:** the `Retail Order Pulse` agent answered "What is net revenue and refund rate by region?" with charts for net revenue and refund rate by region that match the SQL results.
 
-![Genie Agent answer with a bar chart of net revenue by region and a regional breakdown](docs/results/02-genie-agent.png)
+![Query A in the SQL Editor showing customer_email masked as ***@example.invalid on every row](docs/results/05-column-mask.png)
+
+*Query A: the column mask shows `***@example.invalid` instead of the customer email on every row.*
+
+![Genie Agent answer with charts of net revenue and refund rate by region](docs/results/02-genie-agent.png)
 
 *The Genie Agent answering the regional revenue question in plain English.*
 
