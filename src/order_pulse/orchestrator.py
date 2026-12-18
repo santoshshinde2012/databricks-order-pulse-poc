@@ -37,6 +37,9 @@ class OrderPulsePipeline:
         quarantined_written = self._quarantine_sink.write(
             "orders_quarantine", validation.quarantined_records
         )
+        # One landing file holding every generated order row, including the
+        # intentional bad rows, so Auto Loader can show quarantine in action.
+        self._valid_sink.write("orders_raw_batch", order_records)
 
         courier_updates = self._courier_generator.generate_courier_updates(orders)
         courier_records = [u.to_record() for u in courier_updates]

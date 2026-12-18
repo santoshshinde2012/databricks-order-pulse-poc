@@ -3,14 +3,21 @@ bundle:
 
 variables:
   catalog:
-    default: order_pulse
+    description: Unity Catalog name. Defaults to the Databricks Free Edition catalog "workspace".
+    default: workspace
+  bronze_schema:
+    default: order_pulse_bronze
+  silver_schema:
+    default: order_pulse_silver
+  gold_schema:
+    default: order_pulse_gold
 
 resources:
   pipelines:
     order_pulse_medallion:
-      name: order-pulse-medallion-pipeline
+      name: retail_order_pulse_pipeline
       catalog: ${var.catalog}
-      target: gold
+      schema: ${var.gold_schema}
       serverless: true
       libraries:
         - file:
