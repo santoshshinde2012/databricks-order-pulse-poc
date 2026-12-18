@@ -1,0 +1,22 @@
+bundle:
+  name: databricks-order-pulse-poc
+
+variables:
+  catalog:
+    default: order_pulse
+
+resources:
+  pipelines:
+    order_pulse_medallion:
+      name: order-pulse-medallion-pipeline
+      catalog: ${var.catalog}
+      target: gold
+      serverless: true
+      libraries:
+        - file:
+            path: ./pipelines/order_pulse_lakeflow.sql
+
+targets:
+  free_edition:
+    mode: development
+    default: true

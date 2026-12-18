@@ -1,0 +1,17 @@
+{
+  "name": "get_order_status",
+  "description": "Read-only lookup of a customer order status and delivery hours from governed Lakebase or Gold serving data.",
+  "mode": "read_only",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "order_id": {
+        "type": "string",
+        "description": "Order identifier such as ORD-00001"
+      }
+    },
+    "required": [
+      "order_id"
+    ]
+  }
+}
