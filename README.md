@@ -1,24 +1,37 @@
-# Retail Order Pulse — Databricks Architecture POC
+# Retail Order Pulse: Databricks Architecture POC
 
 [![Buy Me A Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-support-yellow.svg)](https://buymeacoffee.com/santoshshin)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-A small, reproducible proof of concept that shows how Databricks data engineering, governance, analytics, and AI serving layers work together on one simple online store dataset.
+A small, end-to-end Databricks proof of concept that takes a simple online store dataset from raw files to governed Gold tables, regional KPIs, and a Genie Agent, all on Databricks Free Edition.
 
-## Use Case in Simple Words
+## What This Shows
 
-Imagine a small online store. It takes customer orders, receives delivery updates from couriers, and wants to answer one simple question: **how much net revenue and what refund rate does each region have?**
+Imagine a small online store. It takes customer orders, receives delivery updates from couriers, and wants one simple answer: **what is the net revenue and refund rate for each region?**
 
 This repository follows a handful of sample orders from start to finish:
 
-1. **29 order rows** land in the Bronze layer, exactly as they arrived.
-2. **2 bad rows** (a negative total and a missing customer) are set aside in quarantine.
-3. **27 good rows** pass the checks, and duplicate status updates are merged so **25 current orders** remain.
+1. **29 order rows** land in Bronze, exactly as they arrived.
+2. **2 bad rows** (one with a negative total, one with a missing customer) are set aside in quarantine.
+3. **27 good rows** pass the checks, and status updates for the same order are merged, leaving **25 current orders**.
 4. The **25 orders** are matched with **25 courier updates** to build the Gold table.
-5. A metric view and a Genie Agent answer the regional revenue question from that Gold table.
+5. A metric view defines the KPIs by region once, and a Genie Agent answers the revenue question in plain English.
 
-## The Sample Data
+Every step was run live on Databricks Free Edition, and the real screenshots are in [Live Results](#live-results).
 
-The generator creates a tiny, deterministic dataset (same seed, same rows every time):
+## Architecture Overview
+
+The data moves through the classic medallion layers, all governed by Unity Catalog:
+
+- **Landing volume:** two small JSON files, one with order events and one with courier updates.
+- **Bronze:** Auto Loader reads the landing files into `orders_raw` (29 rows) and `courier_updates_raw` (25 rows). Nothing is cleaned here.
+- **Silver:** bad rows are copied to `orders_quarantine` (2 rows). Expectations drop the same bad rows from `orders_validated` (27 rows). AUTO CDC (SCD Type 1) keeps the latest status per order in `orders_current` (25 rows), even when an older update arrives late.
+- **Gold:** the materialized view `fulfilled_orders` (25 rows) joins each current order with its courier update and masks the customer email. The metric view `order_pulse_metrics` defines net revenue, order count, refund rate, and average delivery hours once, for SQL, dashboards, and Genie.
+- **Optional track:** Lakebase Postgres for fast order lookups, described under [Optional Lakebase Track](#optional-lakebase-track).
+
+## Sample Data
+
+The generator is deterministic, so the same seed always produces the same rows.
 
 | File | Rows | What is inside |
 |---|---|---|
@@ -29,108 +42,74 @@ The generator creates a tiny, deterministic dataset (same seed, same rows every 
 
 The two bad rows are easy to spot: `ORD-BAD-001` has a negative total, and `ORD-BAD-002` has an empty customer identifier.
 
-## Live Databricks Run Results
+## Repository Layout
 
-The full flow was run on **Databricks Free Edition** with the `workspace` catalog and the 2X-Small Serverless Starter Warehouse.
-
-### Lakeflow pipeline record counts
-
-The Lakeflow Spark Declarative Pipeline `retail_order_pulse_pipeline` finished with all 6 tables green, 0 errors, and 0 warnings.
-
-| Layer | Table | Result |
-|---|---|---|
-| Bronze | `orders_raw` | 29 rows loaded by Auto Loader from the landing volume |
-| Bronze | `courier_updates_raw` | 25 rows loaded by Auto Loader |
-| Silver | `orders_quarantine` | 2 rows (`ORD-BAD-001`, `ORD-BAD-002`) |
-| Silver | `orders_validated` | 27 rows written (93.1%), 2 rows dropped (6.9%) by expectations (`positive_totals`: 1, `valid_customer_id`: 1) |
-| Silver | `orders_current` | 25 rows upserted by AUTO CDC (SCD Type 1) |
-| Gold | `fulfilled_orders` | 25 rows, materialized view joined with courier updates |
-
-![Lakeflow pipeline graph with all six tables completed](docs/results/03-lakeflow-pipeline-graph.png)
-
-### Gold regional KPIs
-
-| Region | Orders | Net revenue | Refund rate | Avg delivery hours |
-|---|---|---|---|---|
-| south | 7 | $1,074.50 | 28.57% | 60.1 |
-| north | 6 | $1,046.99 | 33.33% | 37.2 |
-| west | 6 | $857.03 | 16.67% | 52.9 |
-| east | 6 | $757.17 | 0.00% | 70.7 |
-
-In plain words: south leads on net revenue, north has the highest refund rate, and east has no refunds but the slowest deliveries.
-
-![SQL Editor result for the Gold regional KPI query](docs/results/01-sql-gold-kpis.png)
-
-### Governance, metric view, and Genie Agent
-
-- **Column mask:** the Unity Catalog function `workspace.order_pulse_silver.mask_customer_email` was verified. `customer_email` returns `***@example.invalid` on every row of the Gold table.
-- **Metric view:** `workspace.order_pulse_gold.order_pulse_metrics` was created and verified, defining net revenue, order count, refund rate, and average delivery hours once.
-- **Genie Agent:** the `Retail Order Pulse` agent, attached to `fulfilled_orders` and `order_pulse_metrics`, answered "What is net revenue and refund rate by region?" with a bar chart and a regional breakdown that match the SQL results to the cent.
-
-![Genie Agent answer with regional net revenue and refund rate](docs/results/02-genie-agent.png)
-
-### Lakebase Postgres
-
-The Lakebase Postgres projects page is available on Free Edition, and the **Create project** button is enabled, so the optional Lakebase track can be explored there.
-
-![Lakebase Postgres projects page on Databricks Free Edition](docs/results/04-lakebase-compute.png)
-
-### Free Edition notes
-
-- Use the existing `workspace` catalog with the schemas `order_pulse_bronze`, `order_pulse_silver`, and `order_pulse_gold`. All SQL and pipeline files default to this layout.
-- Import `sql/02_metric_view_and_analytics.sql` into the SQL Editor instead of pasting it, so the YAML indentation of the metric view definition is preserved.
-- Upload only `orders_raw_batch.jsonl` for orders. The Bronze loader reads `orders_raw*.jsonl`, so also uploading `orders_raw.jsonl` would load the good rows twice.
-- Use serverless compute only; Free Edition provides serverless pipelines and SQL warehouses.
-
-## Databricks Objects
-
-| Object | Name |
-|---|---|
-| Catalog | `workspace` |
-| Schemas | `workspace.order_pulse_bronze`, `workspace.order_pulse_silver`, `workspace.order_pulse_gold` |
-| Landing volume | `/Volumes/workspace/order_pulse_bronze/landing/` |
-| Masking function | `workspace.order_pulse_silver.mask_customer_email` |
-| Metric view | `workspace.order_pulse_gold.order_pulse_metrics` |
-
-On a paid workspace you can replace the catalog name `workspace` with your own catalog and keep the same schema names. For bundle deployments, pass `--var catalog=<your-catalog>` to set the pipeline catalog.
-
-## SOLID Python Architecture
-
-The synthetic generator and local validation runner in `src/order_pulse/` follow SOLID principles strictly:
-
-- **Single Responsibility:** Immutable domain models (`models.py`), deterministic generators (`generators.py`), quality rules (`rules.py`), sinks (`sinks.py`), orchestration (`orchestrator.py`), and CLI wiring (`cli.py`) each own one clear job.
-- **Open/Closed:** New `QualityRule` strategies and `RecordSink` implementations register cleanly without modifying `QualityValidator` or `OrderPulsePipeline`.
-- **Liskov Substitution:** `LocalJsonlSink`, `DatabricksVolumeSink`, and `InMemorySink` are drop-in substitutes implementing `RecordSink`.
-- **Interface Segregation:** Narrow `Protocol` definitions (`Clock`, `OrderEventGenerator`, `CourierUpdateGenerator`, `QualityRule`, `RecordSink`) replace bloated base classes.
-- **Dependency Inversion:** `OrderPulsePipeline` depends strictly on injected abstractions via its constructor.
-
-## Free vs Paid Budget Estimates
-
-*All figures below are estimates for a solo developer running light synthetic demos. Actual billing depends on cloud provider, region, and active runtime hours.*
-
-| Track | Architectures Covered | Environment | Estimated Cost / Credits (Estimate) |
-|---|---|---|---|
-| **Core Track (Free)** | Serverless compute, Unity Catalog, Auto Loader, Lakeflow pipeline (Bronze/Silver/Gold + AUTO CDC + expectations), 2X-Small Serverless SQL Warehouse, Metric View, AI/BI Dashboard, basic Genie Agent | **Databricks Free Edition** | **$0** (estimate; free fair-usage quota) |
-| **Operational + Agent Track (Optional)** | Core Track + Lakebase Postgres synced table, Databricks App, Databricks AI Search, Unity Gateway, MLflow tracing, Agent Bricks sandbox, short Real-Time Mode burst | **Databricks Free Edition** (Lakebase projects reachable), **14-Day Free Trial**, or **Pay-As-You-Go Workspace** | **$0 on Free Edition or during trial** (estimates; fair-usage limits apply) or **~$25–$60/month** (estimate) for light personal pay-as-you-go runs |
-
-## Quickstart
-
-### 1. Run Unit Tests and Generate the Sample Files Locally
-
-```bash
-pytest -v
-PYTHONPATH=src python3 -m order_pulse.cli --count 25 --seed 42 --sink local --output ./output/landing
+```text
+databricks-order-pulse-poc/
+├── src/order_pulse/          SOLID Python package that generates the sample data
+│   ├── models.py             Immutable domain models
+│   ├── protocols.py          Narrow contracts (Clock, generators, rules, validator, sinks)
+│   ├── generators.py         Deterministic order and courier generators
+│   ├── rules.py              Quality rules and the validator
+│   ├── sinks.py              Local, Unity Catalog Volume, and in-memory sinks
+│   ├── orchestrator.py       Pipeline that wires the injected parts together
+│   └── cli.py                Command-line entry point
+├── tests/                    Unit tests for generators, rules, sinks, and the pipeline
+├── sql/
+│   ├── 01_unity_catalog_setup.sql        Schemas, landing volume, email mask function
+│   └── 02_metric_view_and_analytics.sql  Metric view, mask check, regional KPI queries
+├── pipelines/
+│   └── order_pulse_lakeflow.sql          Lakeflow Spark Declarative Pipeline (Bronze to Gold)
+├── optional_paid_track/      Lakebase sync notes, app lookup stub, MCP tool spec, return policy
+├── docs/results/             Real screenshots from the live Databricks Free Edition run
+├── databricks.yml            Asset Bundle definition
+├── LICENSE
+└── README.md
 ```
 
-This writes four newline-delimited JSON files under `./output/landing/`: `orders_raw_batch.jsonl`, `courier_updates.jsonl`, `orders_raw.jsonl`, and `orders_quarantine.jsonl`.
+## Prerequisites
 
-### 2. Set Up Unity Catalog
+- Python 3.10 or newer.
+- A Databricks Free Edition workspace (or any workspace with Unity Catalog and serverless compute).
+- Optional: the Databricks CLI, for uploading files and deploying the Asset Bundle.
 
-Run `sql/01_unity_catalog_setup.sql` on the Serverless SQL Warehouse. It creates the three schemas, the landing volume, and the email masking function.
+## Quickstart (Local)
 
-### 3. Upload the Sample Files
+```bash
+git clone https://github.com/santoshshinde2012/databricks-order-pulse-poc.git
+cd databricks-order-pulse-poc
 
-Upload only these two files into `/Volumes/workspace/order_pulse_bronze/landing/`:
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -e ".[dev]"
+
+pytest -v
+order-pulse --count 25 --seed 42 --sink local --output ./output/landing
+```
+
+The generator prints:
+
+```text
+Generated valid_orders=27 quarantined_orders=2 courier_updates=25
+```
+
+and writes four files under `./output/landing/`: `orders_raw_batch.jsonl` (29 rows, including the 2 bad rows), `courier_updates.jsonl` (25 rows), `orders_raw.jsonl` (27 rows), and `orders_quarantine.jsonl` (2 rows).
+
+Without installing, the same commands work as `PYTHONPATH=src python3 -m pytest -v` and `PYTHONPATH=src python3 -m order_pulse.cli --count 25 --seed 42 --output ./output/landing`.
+
+## Databricks Free Edition Walkthrough
+
+### 1. Set Up Unity Catalog
+
+Open the SQL Editor with the Serverless Starter Warehouse and run `sql/01_unity_catalog_setup.sql`. It creates:
+
+- the schemas `workspace.order_pulse_bronze`, `workspace.order_pulse_silver`, and `workspace.order_pulse_gold`
+- the landing volume `/Volumes/workspace/order_pulse_bronze/landing/`
+- the masking function `workspace.order_pulse_silver.mask_customer_email`
+
+### 2. Upload the Sample Files
+
+Upload only these two files into the landing volume:
 
 - `orders_raw_batch.jsonl`
 - `courier_updates.jsonl`
@@ -142,21 +121,159 @@ databricks fs cp ./output/landing/orders_raw_batch.jsonl dbfs:/Volumes/workspace
 databricks fs cp ./output/landing/courier_updates.jsonl dbfs:/Volumes/workspace/order_pulse_bronze/landing/courier_updates.jsonl
 ```
 
-### 4. Run the Lakeflow Pipeline
+### 3. Run the Lakeflow Pipeline
 
-In the workspace, create a Lakeflow Spark Declarative Pipeline from `pipelines/order_pulse_lakeflow.sql` and select **Run pipeline**. Or use the Asset Bundle:
+In the workspace, create a Lakeflow Spark Declarative Pipeline, add `pipelines/order_pulse_lakeflow.sql` as its source, choose serverless compute, and select **Run pipeline**.
+
+Or use the Asset Bundle:
 
 ```bash
 databricks bundle deploy -t free_edition
 databricks bundle run order_pulse_medallion -t free_edition
 ```
 
-Expect the record counts in the results table above.
+The pipeline creates the 6 tables listed in [Live Results](#live-results).
 
-### 5. Create the Metric View and Check the KPIs
+### 4. Create the Metric View and Check the KPIs
 
-Import `sql/02_metric_view_and_analytics.sql` and run each statement: it creates the metric view, checks the email mask, and returns the regional KPIs.
+Import `sql/02_metric_view_and_analytics.sql` into the SQL Editor and run each statement in order. It creates the metric view `workspace.order_pulse_gold.order_pulse_metrics`, checks the email mask (Query A), returns the regional KPIs from the Gold table (Query B), and reads the same measures from the metric view (Query C).
 
-### 6. Ask Genie
+### 5. Ask Genie
 
-Create a Genie Agent, attach `workspace.order_pulse_gold.fulfilled_orders` and `workspace.order_pulse_gold.order_pulse_metrics`, and ask: "What is net revenue and refund rate by region?"
+1. Open **Genie Agents** and create a new agent named `Retail Order Pulse`.
+2. Attach `workspace.order_pulse_gold.fulfilled_orders` and `workspace.order_pulse_gold.order_pulse_metrics`.
+3. Ask: `What is net revenue and refund rate by region?`
+
+### Optional Lakebase Track
+
+The Lakebase Postgres projects page is reachable on Free Edition. `optional_paid_track/lakebase_sync.sql` describes how to create a Lakebase Postgres project, sync `fulfilled_orders` into it as a read-only triggered synced table, and add a small writable table for delivery notes. The folder also holds a small read-only order lookup stub, an MCP tool spec, and a sample return policy.
+
+## Live Results
+
+The full flow was run on Databricks Free Edition with the `workspace` catalog and the 2X-Small Serverless Starter Warehouse. All images below are real screenshots from that run.
+
+### Lakeflow Pipeline
+
+The pipeline `retail_order_pulse_pipeline` finished with all 6 tables green, 0 errors, and 0 warnings.
+
+| Layer | Table | Result |
+|---|---|---|
+| Bronze | `orders_raw` | 29 rows loaded by Auto Loader from the landing volume |
+| Bronze | `courier_updates_raw` | 25 rows loaded by Auto Loader |
+| Silver | `orders_quarantine` | 2 rows (`ORD-BAD-001`, `ORD-BAD-002`) |
+| Silver | `orders_validated` | 27 rows written (93.1%), 2 rows dropped (6.9%) by expectations (`positive_totals`: 1, `valid_customer_id`: 1) |
+| Silver | `orders_current` | 25 rows upserted by AUTO CDC (SCD Type 1) |
+| Gold | `fulfilled_orders` | 25 rows, materialized view joined with courier updates |
+
+![Lakeflow pipeline graph showing the six tables from the landing volume to the Gold materialized view](docs/results/03-lakeflow-pipeline-graph.png)
+
+*The Lakeflow pipeline graph after a successful run, with row counts on each table.*
+
+### Gold Regional KPIs
+
+| Region | Orders | Net revenue | Refund rate | Avg delivery hours |
+|---|---|---|---|---|
+| south | 7 | $1,074.50 | 28.57% | 60.1 |
+| north | 6 | $1,046.99 | 33.33% | 37.2 |
+| west | 6 | $857.03 | 16.67% | 52.9 |
+| east | 6 | $757.17 | 0.00% | 70.7 |
+
+In plain words: south leads on net revenue, north has the highest refund rate, and east has no refunds but the slowest deliveries.
+
+![SQL Editor showing the regional KPI query and its four result rows](docs/results/01-sql-gold-kpis.png)
+
+*The regional KPI query in the SQL Editor, with one row per region.*
+
+### Governance, Metric View, and Genie Agent
+
+- **Column mask:** `customer_email` returns `***@example.invalid` on every row of the Gold table.
+- **Metric view:** `workspace.order_pulse_gold.order_pulse_metrics` was created and verified.
+- **Genie Agent:** the `Retail Order Pulse` agent answered "What is net revenue and refund rate by region?" with a bar chart and a regional breakdown that match the SQL results to the cent.
+
+![Genie Agent answer with a bar chart of net revenue by region and a regional breakdown](docs/results/02-genie-agent.png)
+
+*The Genie Agent answering the regional revenue question in plain English.*
+
+### Lakebase Postgres
+
+![Lakebase Postgres Database Projects page with the Create project button enabled](docs/results/04-lakebase-compute.png)
+
+*The Lakebase Postgres projects page on Free Edition, with project creation available.*
+
+## Databricks Objects
+
+| Object | Name |
+|---|---|
+| Catalog | `workspace` |
+| Schemas | `workspace.order_pulse_bronze`, `workspace.order_pulse_silver`, `workspace.order_pulse_gold` |
+| Landing volume | `/Volumes/workspace/order_pulse_bronze/landing/` |
+| Masking function | `workspace.order_pulse_silver.mask_customer_email` |
+| Pipeline | `retail_order_pulse_pipeline` |
+| Metric view | `workspace.order_pulse_gold.order_pulse_metrics` |
+
+## Design Notes
+
+The Python package in `src/order_pulse/` follows SOLID principles:
+
+- **Single Responsibility:** each module has one job: models, contracts, generation, validation, writing, orchestration, and command-line wiring.
+- **Open/Closed:** new quality rules and new sinks can be added without changing `QualityValidator` or `OrderPulsePipeline`.
+- **Liskov Substitution:** `LocalJsonlSink`, `DatabricksVolumeSink`, and `InMemorySink` can replace each other wherever a `RecordSink` is expected.
+- **Interface Segregation:** small `Protocol` contracts (`Clock`, `OrderEventGenerator`, `CourierUpdateGenerator`, `QualityRule`, `RecordValidator`, `RecordSink`) instead of large base classes.
+- **Dependency Inversion:** `OrderPulsePipeline` receives its generators, validator, and sinks through its constructor and depends only on their contracts. `cli.py` is the only place that picks the concrete classes.
+
+### Add a New Quality Rule
+
+Write a class with a `name` property and a `check` method that returns a `QualityViolation` or `None`, then pass it in the rules list:
+
+```python
+from order_pulse.rules import QualityValidator, default_order_rules
+
+rules = (*default_order_rules(), MyNewRule())
+validator = QualityValidator(rules)
+```
+
+### Add a New Sink
+
+Write a class with a `write(stream_name, records)` method and register it:
+
+```python
+from order_pulse.sinks import default_sink_registry
+
+registry = default_sink_registry()
+registry.register("my_sink", MySink)
+```
+
+### Testing
+
+```bash
+pytest -v
+```
+
+The tests cover deterministic generation, out-of-order status updates, schema drift in courier files, quarantine routing, custom rules, sink substitution, the landing batch file, and validator substitution using in-memory doubles.
+
+## Free Edition Notes
+
+- Use the existing `workspace` catalog with the schemas `order_pulse_bronze`, `order_pulse_silver`, and `order_pulse_gold`. All SQL and pipeline files default to this layout.
+- Import `sql/02_metric_view_and_analytics.sql` into the SQL Editor instead of pasting it, so the YAML indentation of the metric view definition is preserved.
+- Upload only `orders_raw_batch.jsonl` for orders. The Bronze loader reads `orders_raw*.jsonl`, so also uploading `orders_raw.jsonl` would load the good rows twice.
+- Use serverless compute only. Free Edition provides serverless pipelines and SQL warehouses.
+- On another workspace, replace the catalog name `workspace` in the SQL and pipeline files with your own catalog, and pass `--var catalog=<your-catalog>` when deploying the bundle.
+
+## Troubleshooting
+
+| Problem | What to check |
+|---|---|
+| `pytest: command not found` or `order-pulse: command not found` | Activate the virtual environment and run `python -m pip install -e ".[dev]"`. |
+| `orders_raw` has more than 29 rows | Only `orders_raw_batch.jsonl` should be in the landing volume for orders. Remove `orders_raw.jsonl` and refresh the pipeline. |
+| `orders_raw` has 27 rows and quarantine is empty | `orders_raw.jsonl` was uploaded instead of `orders_raw_batch.jsonl`. |
+| Pipeline fails because the masking function is missing | Run `sql/01_unity_catalog_setup.sql` before the pipeline. |
+| Metric view creation fails with a YAML error | Import the SQL file instead of pasting it, so indentation stays intact. |
+| Bundle deploy points to an unexpected workspace | Check your Databricks CLI profile and host, or pass `--profile <name>`. |
+
+## Cost
+
+The core track (Unity Catalog, Lakeflow pipeline, serverless SQL warehouse, metric view, and Genie Agent) ran on Databricks Free Edition at no cost, within its fair-usage limits. The optional Lakebase track can be explored from the Free Edition Lakebase projects page.
+
+## License
+
+This project is licensed under the [MIT License](LICENSE).
