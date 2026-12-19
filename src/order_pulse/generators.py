@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import random
-from typing import Sequence
+from collections.abc import Sequence
 
 from order_pulse.models import CourierUpdate, OrderEvent
 from order_pulse.protocols import Clock
