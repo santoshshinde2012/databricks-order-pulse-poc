@@ -1,6 +1,7 @@
 """Tests Open/Closed extensibility and quarantine routing for QualityValidator."""
 
-from typing import Any, Mapping
+from collections.abc import Mapping
+from typing import Any
 
 from order_pulse.models import QualityViolation
 from order_pulse.rules import QualityValidator, default_order_rules

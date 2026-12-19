@@ -1,6 +1,7 @@
 """Liskov Substitution contract tests for RecordSink implementations."""
 
 from pathlib import Path
+
 import pytest
 
 from order_pulse.protocols import RecordSink

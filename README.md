@@ -21,6 +21,8 @@ Every step was run live on Databricks Free Edition, and the real screenshots are
 
 ## Architecture Overview
 
+![Architecture diagram of the Retail Order Pulse flow: synthetic JSON files land in a Unity Catalog volume, a Lakeflow pipeline builds Bronze, Silver with quarantine, and Gold, Unity Catalog applies the column mask and metric view for SQL and Genie, and a non-masked serving table feeds Lakebase Postgres](docs/architecture.png)
+
 The data moves through the classic medallion layers, all governed by Unity Catalog:
 
 - **Landing volume:** two small JSON files, one with order events and one with courier updates.
@@ -60,8 +62,10 @@ databricks-order-pulse-poc/
 │   └── 02_metric_view_and_analytics.sql  Metric view, mask check, regional KPI queries
 ├── pipelines/
 │   └── order_pulse_lakeflow.sql          Lakeflow Spark Declarative Pipeline (Bronze to Gold)
-├── optional_paid_track/      Lakebase sync notes, app lookup stub, MCP tool spec, return policy
-├── docs/results/             Real screenshots from the live Databricks Free Edition run
+├── optional_lakebase_track/  Lakebase serving table, delivery notes SQL, lookup stub, MCP tool spec, return policy
+├── docs/
+│   ├── architecture.png      Architecture diagram of the full flow
+│   └── results/              Real screenshots from the live Databricks Free Edition run
 ├── databricks.yml            Declarative Automation Bundle definition
 ├── LICENSE
 └── README.md
@@ -132,7 +136,7 @@ databricks bundle deploy -t free_edition
 databricks bundle run order_pulse_medallion -t free_edition
 ```
 
-The pipeline reads every file in its `transformations/` folder, so keep only `order_pulse_lakeflow.sql` there.
+Add only `pipelines/order_pulse_lakeflow.sql` as a pipeline source, so no other file is read by the pipeline.
 
 The pipeline creates the 6 tables listed in [Live Results](#live-results).
 
@@ -150,9 +154,9 @@ Import `sql/02_metric_view_and_analytics.sql` into the SQL Editor and run each s
 
 Lakebase Postgres runs on Free Edition. The `order-pulse-lakebase` project (Postgres 18, with scale-to-zero compute) was created and verified live there. In the Lakebase SQL Editor, the writable `customer_delivery_notes` table was created, one delivery note was inserted, and the query returned `ORD-00001 | Leave package at front gate`, as shown in [Live Results](#live-results).
 
-Synced Tables are also available on Free Edition, with two sync modes: **On-demand** and **Continuous**. A synced table copies a Unity Catalog table into Postgres as a read-only table for fast lookups. There is one platform rule to plan for: a table with Unity Catalog row filters or column masks cannot be synced. Creating a synced table from `workspace.order_pulse_gold.fulfilled_orders` was rejected because that table carries the `customer_email` column mask. Keep the column mask on the governed Gold table, and sync a separate serving projection without row filters or column masks, such as a view or table that leaves out `customer_email`, instead.
+Synced Tables are also available on Free Edition, with two sync modes: **On-demand** and **Continuous**. A synced table copies a Unity Catalog table into Postgres as a read-only table for fast lookups. There is one platform rule to plan for: a table with Unity Catalog row filters or column masks cannot be synced. Creating a synced table from `workspace.order_pulse_gold.fulfilled_orders` was rejected because that table carries the `customer_email` column mask. Keep the column mask on the governed Gold table, and sync a separate serving table without row filters or column masks that leaves out `customer_email`, instead. A table is used rather than a view, so no mask from the source can carry over.
 
-`optional_paid_track/lakebase_sync.sql` holds the delivery notes table and notes on this rule. The folder also holds a small read-only order lookup stub, an MCP tool spec, and a sample return policy.
+`optional_lakebase_track/lakebase_sync.sql` creates the serving table `workspace.order_pulse_gold.fulfilled_orders_serving` (all Gold columns except `customer_email`), lists the steps to create the synced table from it in the Lakebase UI, and holds the delivery notes table with its insert and query. The serving table SQL is provided for readers to run; the live run verified the rejection of the masked table and the delivery notes table. The folder also holds a small read-only order lookup stub, an MCP tool spec, and a sample return policy.
 
 ## Live Results
 
@@ -186,9 +190,9 @@ The pipeline `retail_order_pulse_pipeline` finished with all 6 tables green, 0 e
 
 In plain words: south leads on net revenue, north has the highest refund rate, and east has no refunds but the slowest deliveries.
 
-![SQL Editor showing Query C, which reads the regional KPIs from the metric view](docs/results/01-sql-gold-kpis.png)
+![SQL Editor showing Query B, which reads the regional KPIs directly from the Gold fulfilled_orders table](docs/results/01-sql-gold-kpis.png)
 
-*Query C in the SQL Editor, reading the regional KPIs from the metric view. It returns the same numbers as Query B on the Gold table.*
+*Query B in the SQL Editor, reading the regional KPIs directly from the Gold `fulfilled_orders` table. Query C on the metric view returns the same numbers.*
 
 ### Governance, Metric View, and Genie Agent
 
@@ -212,7 +216,7 @@ In plain words: south leads on net revenue, north has the highest refund rate, a
 
 - **Lakebase project:** `order-pulse-lakebase` is active on Free Edition with Postgres 18 and scale-to-zero compute.
 - **Operational writes:** `customer_delivery_notes` was created, one row was inserted, and the `SELECT` returned that row.
-- **Synced Tables:** Free Edition offers the On-demand and Continuous sync modes. Syncing `fulfilled_orders` directly was rejected because a table cannot have both row or column security and a synced table, so a synced table should read from a non-masked serving projection while the column mask stays on the Gold table.
+- **Synced Tables:** Free Edition offers the On-demand and Continuous sync modes. Syncing `fulfilled_orders` directly was rejected because a table cannot have both row or column security and a synced table, so a synced table should read from the non-masked serving table `fulfilled_orders_serving` while the column mask stays on the Gold table.
 
 ## Databricks Objects
 
