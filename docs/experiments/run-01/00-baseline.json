@@ -1,0 +1,189 @@
+{
+  "commit": "eb7835c88c8622dce68924ce53a2599f9371b658",
+  "warehouse_id": "ef36d8c968a9d179",
+  "counts": {
+    "silver_orders_current": 25,
+    "gold_distinct_order_ids": 25,
+    "bronze_orders_raw": 29,
+    "bronze_courier_updates_raw": 25,
+    "silver_orders_quarantine": 2,
+    "silver_orders_validated": 27,
+    "gold_fulfilled_orders": 25
+  },
+  "summary": {
+    "total_orders": "25",
+    "total_refunds": "5",
+    "overall_refund_rate_pct": "20.00",
+    "unweighted_mean_regional_refund_rate_pct": "19.64",
+    "refunded_net_revenue": "1070.42",
+    "total_net_revenue": "3735.69"
+  },
+  "query_a": {
+    "statement_id": "01f1fbae-df33-1584-9be2-cfec68b2354c",
+    "cols": [
+      "order_id",
+      "customer_email",
+      "region",
+      "status"
+    ],
+    "rows": [
+      [
+        "ORD-00001",
+        "***@example.invalid",
+        "south",
+        "DELIVERED"
+      ],
+      [
+        "ORD-00002",
+        "***@example.invalid",
+        "east",
+        "PLACED"
+      ],
+      [
+        "ORD-00003",
+        "***@example.invalid",
+        "west",
+        "REFUNDED"
+      ],
+      [
+        "ORD-00004",
+        "***@example.invalid",
+        "north",
+        "SHIPPED"
+      ],
+      [
+        "ORD-00005",
+        "***@example.invalid",
+        "south",
+        "SHIPPED"
+      ],
+      [
+        "ORD-00006",
+        "***@example.invalid",
+        "east",
+        "SHIPPED"
+      ],
+      [
+        "ORD-00007",
+        "***@example.invalid",
+        "west",
+        "PLACED"
+      ],
+      [
+        "ORD-00008",
+        "***@example.invalid",
+        "north",
+        "REFUNDED"
+      ],
+      [
+        "ORD-00009",
+        "***@example.invalid",
+        "south",
+        "SHIPPED"
+      ],
+      [
+        "ORD-00010",
+        "***@example.invalid",
+        "east",
+        "PLACED"
+      ]
+    ]
+  },
+  "query_a2_mask": [
+    [
+      "customer_email",
+      "string",
+      null
+    ],
+    [
+      "# Column Masks",
+      "",
+      ""
+    ],
+    [
+      "customer_email",
+      "`workspace`.`order_pulse_silver`.`mask_customer_email`",
+      ""
+    ]
+  ],
+  "query_b": {
+    "statement_id": "01f1fbae-e37f-1a10-b9a4-2d9b87f48d48",
+    "cols": [
+      "region",
+      "order_count",
+      "net_revenue",
+      "refund_rate_pct",
+      "avg_delivery_hours"
+    ],
+    "rows": [
+      [
+        "south",
+        "7",
+        "1074.5",
+        "28.57",
+        "60.1"
+      ],
+      [
+        "north",
+        "6",
+        "1046.99",
+        "33.33",
+        "37.2"
+      ],
+      [
+        "west",
+        "6",
+        "857.03",
+        "16.67",
+        "52.9"
+      ],
+      [
+        "east",
+        "6",
+        "757.17",
+        "0.00",
+        "70.7"
+      ]
+    ]
+  },
+  "query_c": {
+    "statement_id": "01f1fbae-e574-11da-aa0e-7d257751dd48",
+    "cols": [
+      "region",
+      "order_count",
+      "net_revenue",
+      "refund_rate_pct",
+      "avg_delivery_hours"
+    ],
+    "rows": [
+      [
+        "south",
+        "7",
+        "1074.5",
+        "28.57",
+        "60.1"
+      ],
+      [
+        "north",
+        "6",
+        "1046.99",
+        "33.33",
+        "37.2"
+      ],
+      [
+        "west",
+        "6",
+        "857.03",
+        "16.67",
+        "52.9"
+      ],
+      [
+        "east",
+        "6",
+        "757.17",
+        "0.0",
+        "70.7"
+      ]
+    ]
+  }
+}

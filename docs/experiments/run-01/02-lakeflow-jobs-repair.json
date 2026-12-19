@@ -1,0 +1,128 @@
+{
+  "job_id": 497596732083820,
+  "run_id": 278974950195016,
+  "repair_id": 393562466725126,
+  "creator_user_redacted": true,
+  "run_as_matches_operator": false,
+  "initial_run": {
+    "expected_count": 30,
+    "result_state": "FAILED",
+    "tasks": [
+      {
+        "task_key": "extract_batch",
+        "attempt_number": 0,
+        "result_state": "SUCCESS",
+        "state_message": ""
+      },
+      {
+        "task_key": "validate_batch",
+        "attempt_number": 0,
+        "result_state": "FAILED",
+        "state_message": "Workload failed, see run output for details"
+      },
+      {
+        "task_key": "publish_summary",
+        "attempt_number": 0,
+        "result_state": "UPSTREAM_FAILED",
+        "state_message": "An upstream task failed."
+      }
+    ],
+    "extracted_batches_rows": [
+      [
+        "35f1578a-0a06-47d4-8a66-e8508d4d400d",
+        "29",
+        0.0
+      ]
+    ],
+    "published_summary_rows": []
+  },
+  "repaired_run": {
+    "expected_count": 29,
+    "result_state": "SUCCESS",
+    "tasks": [
+      {
+        "task_key": "extract_batch",
+        "attempt_number": 0,
+        "result_state": "SUCCESS"
+      },
+      {
+        "task_key": "validate_batch",
+        "attempt_number": 0,
+        "result_state": "FAILED"
+      },
+      {
+        "task_key": "validate_batch",
+        "attempt_number": 1,
+        "result_state": "SUCCESS"
+      },
+      {
+        "task_key": "publish_summary",
+        "attempt_number": 0,
+        "result_state": "UPSTREAM_FAILED"
+      },
+      {
+        "task_key": "publish_summary",
+        "attempt_number": 1,
+        "result_state": "SUCCESS"
+      }
+    ],
+    "repair_history": [
+      {
+        "type": "ORIGINAL",
+        "state": {
+          "life_cycle_state": "INTERNAL_ERROR",
+          "result_state": "FAILED",
+          "state_message": "Task validate_batch failed with message: Workload failed, see run output for details. This caused all downstream tasks to get skipped.",
+          "user_cancelled_or_timedout": false
+        },
+        "task_run_ids": [
+          765608126807189,
+          201437621475522,
+          327261415129337
+        ]
+      },
+      {
+        "type": "REPAIR",
+        "id": 393562466725126,
+        "state": {
+          "life_cycle_state": "TERMINATED",
+          "result_state": "SUCCESS",
+          "state_message": "",
+          "user_cancelled_or_timedout": false
+        },
+        "task_run_ids": [
+          367540467573673,
+          799156780927656
+        ]
+      }
+    ],
+    "extracted_batches_rows": [
+      [
+        "35f1578a-0a06-47d4-8a66-e8508d4d400d",
+        "29",
+        0.0
+      ]
+    ],
+    "published_summary_rows": [
+      [
+        "35f1578a-0a06-47d4-8a66-e8508d4d400d",
+        "29",
+        23.689
+      ]
+    ],
+    "extract_batch_not_rerun": true,
+    "published_matches_original_batch_id": true
+  },
+  "timestamp_columns": {
+    "extracted_batches_rows": [
+      "batch_id",
+      "row_count",
+      "offset_seconds_from_extract"
+    ],
+    "published_summary_rows": [
+      "batch_id",
+      "row_count",
+      "offset_seconds_from_extract"
+    ]
+  }
+}

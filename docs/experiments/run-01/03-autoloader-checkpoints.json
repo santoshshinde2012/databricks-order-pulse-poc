@@ -1,0 +1,54 @@
+{
+  "pipeline_id": "6d18d759-10a2-43ef-9de8-df8f06fd26db",
+  "schema": "workspace.order_pulse_exp3",
+  "volume": "/Volumes/workspace/order_pulse_exp3/raw_3",
+  "runs": [
+    {
+      "run": 1,
+      "action": "Uploaded courier_updates_01.jsonl",
+      "update_id": "1c125220-f10c-4dbc-8ffb-255aa397832d",
+      "state": "COMPLETED",
+      "volume_files": [
+        "courier_updates_01.jsonl"
+      ],
+      "row_count": 1
+    },
+    {
+      "run": 2,
+      "action": "No new files uploaded (re-run without full refresh)",
+      "update_id": "c9a03719-3d86-46e8-862b-13af2601c57c",
+      "state": "COMPLETED",
+      "volume_files": [
+        "courier_updates_01.jsonl"
+      ],
+      "row_count": 1
+    },
+    {
+      "run": 3,
+      "action": "Uploaded courier_updates_02.jsonl",
+      "update_id": "37c77458-94d0-47fa-92f4-2ec31a4ed03a",
+      "state": "COMPLETED",
+      "volume_files": [
+        "courier_updates_01.jsonl",
+        "courier_updates_02.jsonl"
+      ],
+      "row_count": 2
+    }
+  ],
+  "final_rows": [
+    [
+      "ORD-00001",
+      "SHP-00001",
+      "metroship",
+      "DELIVERED",
+      "1700003660"
+    ],
+    [
+      "ORD-00001",
+      "SHP-00001",
+      "metroship",
+      "DELIVERED",
+      "1700003660"
+    ]
+  ]
+}

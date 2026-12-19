@@ -1,0 +1,67 @@
+{
+  "part_a": {
+    "serving_table": "workspace.order_pulse_exp1.fulfilled_orders_serving",
+    "total_rows": 25,
+    "distinct_order_ids": 25,
+    "null_order_ids": 0,
+    "customer_email_excluded": true,
+    "gold_baseline_mask_and_status_intact": [
+      "ORD-00002",
+      "***@example.invalid",
+      "PLACED"
+    ]
+  },
+  "part_b_lakebase_sync": {
+    "project": "projects/order-pulse-lakebase",
+    "branch": "production",
+    "endpoint": "primary",
+    "synced_table": "workspace.order_pulse_exp1.fulfilled_orders_synced",
+    "scheduling_policy": "SNAPSHOT (on-demand)",
+    "sync_pipeline_id": "46748a1a-3527-41b9-a472-e777b82b4ff8",
+    "initial_row_count_in_pg": 25,
+    "pg_before_delta_update": {
+      "row": "ORD-00002|PLACED|83.08",
+      "offset_seconds_from_delta_commit": -10.229,
+      "row_timestamp_offset_seconds": -7.441
+    },
+    "delta_update": {
+      "table": "workspace.order_pulse_exp1.fulfilled_orders_serving",
+      "delta_version": "1",
+      "operation": "UPDATE",
+      "row_after_update": [
+        "ORD-00002",
+        "SHIPPED"
+      ],
+      "offset_seconds_from_delta_commit": 0.0
+    },
+    "pg_stale_read_before_sync": {
+      "row": "ORD-00002|PLACED|83.08",
+      "offset_seconds_from_delta_commit": 8.691,
+      "row_timestamp_offset_seconds": 10.471
+    },
+    "on_demand_sync": {
+      "update_id": "8ee58a24-03d0-4b48-9607-0bdfeecbfe81",
+      "final_pipeline_state": "COMPLETED",
+      "polling_interval_seconds": 5,
+      "polls_until_visible": 5,
+      "pg_row_after_sync": "ORD-00002|SHIPPED|83.08",
+      "last_sync_metadata": {
+        "delta_table_sync_info": {
+          "delta_commit_version": 1
+        },
+        "sync_start_offset_seconds_from_sync_request": 23.165,
+        "sync_end_offset_seconds_from_sync_request": 33.505,
+        "sync_duration_seconds": 10.341
+      },
+      "requested_offset_seconds_from_delta_commit": 10.495,
+      "first_shipped_seen_offset_seconds_from_sync_request": 35.195,
+      "pg_row_after_sync_offset_seconds_from_sync_request": 36.971,
+      "measured_durations": {
+        "delta_commit_to_stale_pg_read_seconds": 10.471,
+        "sync_request_to_sync_end_seconds": 33.505,
+        "delta_commit_to_shipped_visible_in_pg_seconds": 45.69
+      },
+      "timestamp_note": "Wall-clock timestamps were replaced by offsets in seconds from the Delta v1 commit or from the on-demand sync request."
+    }
+  }
+}

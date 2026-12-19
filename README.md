@@ -65,7 +65,8 @@ databricks-order-pulse-poc/
 ├── optional_lakebase_track/  Lakebase serving table, delivery notes SQL, lookup stub, MCP tool spec, return policy
 ├── docs/
 │   ├── architecture.png      Architecture diagram of the full flow
-│   └── results/              Real screenshots from the live Databricks Free Edition run
+│   ├── results/              Real screenshots from the live Databricks Free Edition run
+│   └── experiments/run-01/   Verified experiment run log, JSON evidence, and redacted screenshots
 ├── databricks.yml            Declarative Automation Bundle definition
 ├── LICENSE
 └── README.md
@@ -217,6 +218,23 @@ In plain words: south leads on net revenue, north has the highest refund rate, a
 - **Lakebase project:** `order-pulse-lakebase` is active on Free Edition with Postgres 18 and scale-to-zero compute.
 - **Operational writes:** `customer_delivery_notes` was created, one row was inserted, and the `SELECT` returned that row.
 - **Synced Tables:** Free Edition offers the On-demand and Continuous sync modes. Syncing `fulfilled_orders` directly was rejected because a table cannot have both row or column security and a synced table, so a synced table should read from the non-masked serving table `fulfilled_orders_serving` while the column mask stays on the Gold table.
+
+## Verified Experiments (`docs/experiments/run-01/`)
+
+A set of eight experiments was run on Databricks Free Edition at commit `eb7835c`, starting from the unchanged baseline. Each experiment that changed data ran in its own isolated schema, and the baseline tables were left untouched. **8 passed and 1 was blocked**: the two-viewer dashboard check in Experiment 7 needs two separate user identities, and Free Edition provides only one. Its row-filter and column-mask SQL checks passed.
+
+| # | Experiment | Status | What was verified |
+|---|---|---|---|
+| 1 | Lakebase sync and freshness | Pass | The Postgres synced table still showed `PLACED` for `ORD-00002` 10.5s after Delta changed it to `SHIPPED`; after the on-demand sync, Postgres showed `SHIPPED` 45.7s after the Delta commit. |
+| 2 | Lakeflow Jobs repair | Pass | The repair re-ran only the failed `validate_batch` task and the skipped `publish_summary` task; `extract_batch` kept its first attempt and original batch ID. |
+| 3 | Auto Loader checkpoints | Pass | A re-run with no new files kept 1 row; the same payload under a new file name was loaded again, giving 2 identical rows. |
+| 4 | Auto Loader schema evolution | Pass | `addNewColumns` retried automatically after a schema change and added `scan_id`; `rescue` kept the schema and stored `scan_id` in `_rescued_data`. |
+| 5 | AUTO CDC late updates | Pass | Loading the same three events in opposite orders ended with the same current state, `DELIVERED` at sequence `1700007260`. |
+| 6 | Gold grain and courier matches | Pass | A second courier row for one South order raised South from 7 to 8 rows and from 1,074.50 to 1,262.55; one row per order restored 7 rows and 1,074.50. |
+| 7 | Unity Catalog and dashboard permissions | Blocked | Two-viewer dashboard sharing could not be tested with one identity. Row filters returned North 6 orders / 1,046.99 and South 7 orders / 1,074.50, each without the other region's known order. |
+| 8 | Genie and metric views | Pass | Genie matched the regional KPIs and the overall refund rate of 20.00%, and said which columns were missing for questions the data cannot answer. |
+
+The full run log, with a takeaway for each experiment, the JSON evidence, and redacted screenshots, is in [`docs/experiments/run-01/run-log.md`](docs/experiments/run-01/run-log.md).
 
 ## Databricks Objects
 

@@ -1,0 +1,45 @@
+{
+  "status": "Blocked (partial SQL verification completed; 2 distinct viewer identities unavailable on Free Edition)",
+  "workspace_identities": {
+    "active_users_count": 1,
+    "service_principals_count": 0,
+    "limitation": "Databricks Free Edition workspace has only 1 active user identity (single-user workspace). Two separate viewer identities (User 1 North-only, User 2 South-only) are not available to test live published AI/BI Dashboard individual-data-permissions sharing across two logins."
+  },
+  "uc_row_filter_verification": {
+    "table": "workspace.order_pulse_exp7.fulfilled_orders_rls",
+    "north_filter_result": {
+      "function": "workspace.order_pulse_exp7.filter_north_only",
+      "rows": [
+        [
+          "north",
+          "6",
+          "1046.99"
+        ]
+      ],
+      "known_south_order_ORD_00001_absent": true
+    },
+    "south_filter_result": {
+      "function": "workspace.order_pulse_exp7.filter_south_only",
+      "rows": [
+        [
+          "south",
+          "7",
+          "1074.5"
+        ]
+      ],
+      "known_north_order_ORD_00004_absent": true
+    },
+    "describe_table_row_filter": [
+      [
+        "Row Filter",
+        "`workspace`.`order_pulse_exp7`.`filter_south_only` ON (region)",
+        ""
+      ]
+    ]
+  },
+  "column_mask_check_query_a": {
+    "table": "workspace.order_pulse_gold.fulfilled_orders",
+    "masked_email_sample": "***@example.invalid",
+    "mask_function": "workspace.order_pulse_silver.mask_customer_email"
+  }
+}

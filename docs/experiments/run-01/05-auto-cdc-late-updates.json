@@ -1,0 +1,96 @@
+{
+  "run_a": {
+    "pipeline_id": "c1128f85-5092-46f9-8a8a-ce0371074307",
+    "schema": "workspace.order_pulse_exp5a",
+    "file_order": [
+      "orders_raw_line_1.jsonl",
+      "orders_raw_line_26.jsonl",
+      "orders_raw_line_27.jsonl"
+    ],
+    "updates": [
+      {
+        "update_id": "66f7df39-67a7-428f-afc8-02849d097dda",
+        "state": "COMPLETED",
+        "creation_offset_seconds": 138.544
+      },
+      {
+        "update_id": "16f67454-a1f4-45cd-a79d-fdca6a9e9d83",
+        "state": "COMPLETED",
+        "creation_offset_seconds": 72.402
+      },
+      {
+        "update_id": "903f2966-6124-452f-94ce-6439826dd6f1",
+        "state": "COMPLETED",
+        "creation_offset_seconds": 0.0
+      }
+    ],
+    "steps": [
+      {
+        "file": "orders_raw_line_1.jsonl",
+        "note": "already ingested in previous step"
+      },
+      {
+        "file": "orders_raw_line_26.jsonl",
+        "note": "already ingested in previous step"
+      },
+      {
+        "file": "orders_raw_line_27.jsonl",
+        "note": "already ingested in previous step"
+      }
+    ],
+    "bronze_count": 3,
+    "final_row": [
+      "ORD-00001",
+      "DELIVERED",
+      "1700007260"
+    ],
+    "updates_note": "Update creation times are offsets in seconds from the earliest update; the updates list is not in file order."
+  },
+  "run_b": {
+    "pipeline_id": "2033c913-a037-4061-bb07-04186b6e3e58",
+    "schema": "workspace.order_pulse_exp5b",
+    "file_order": [
+      "orders_raw_line_27.jsonl",
+      "orders_raw_line_26.jsonl",
+      "orders_raw_line_1.jsonl"
+    ],
+    "steps": [
+      {
+        "file": "orders_raw_line_27.jsonl",
+        "update_id": "76809536-edd2-4313-bdf2-481bd99c9a04",
+        "state": "COMPLETED",
+        "after_row": [
+          "ORD-00001",
+          "PLACED",
+          "1699999760"
+        ]
+      },
+      {
+        "file": "orders_raw_line_26.jsonl",
+        "update_id": "e713b09b-69e9-40c8-a3ae-a85b220dcdac",
+        "state": "COMPLETED",
+        "after_row": [
+          "ORD-00001",
+          "DELIVERED",
+          "1700007260"
+        ]
+      },
+      {
+        "file": "orders_raw_line_1.jsonl",
+        "update_id": "97e9fa60-4314-485c-87d3-abe1c45314cf",
+        "state": "COMPLETED",
+        "after_row": [
+          "ORD-00001",
+          "DELIVERED",
+          "1700007260"
+        ]
+      }
+    ],
+    "bronze_count": 3,
+    "final_row": [
+      "ORD-00001",
+      "DELIVERED",
+      "1700007260"
+    ]
+  }
+}

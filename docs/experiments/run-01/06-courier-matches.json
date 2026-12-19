@@ -1,0 +1,52 @@
+{
+  "south_comparison": {
+    "statement_id": "01f1fbae-e7d3-16cf-b679-da4adae53f3c",
+    "cols": [
+      "variant",
+      "gold_rows",
+      "distinct_orders",
+      "south_net_revenue"
+    ],
+    "rows": [
+      [
+        "Baseline",
+        "7",
+        "7",
+        "1074.5"
+      ],
+      [
+        "Extra match",
+        "8",
+        "7",
+        "1262.55"
+      ],
+      [
+        "Corrected",
+        "7",
+        "7",
+        "1074.5"
+      ]
+    ]
+  },
+  "missing_match_baseline": {
+    "statement_id": "01f1fbae-ea79-1a9e-b6fd-ffada1f8d9f1",
+    "cols": [
+      "order_id",
+      "courier_rows"
+    ],
+    "rows": []
+  },
+  "missing_match_without_ord_00001": {
+    "statement_id": "01f1fbae-ec94-1fcc-b8be-374ee488d5be",
+    "cols": [
+      "order_id",
+      "courier_rows"
+    ],
+    "rows": [
+      [
+        "ORD-00001",
+        "0"
+      ]
+    ]
+  }
+}

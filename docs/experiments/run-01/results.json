@@ -1,0 +1,90 @@
+{
+  "run_id": "run-01",
+  "commit": "eb7835c88c8622dce68924ce53a2599f9371b658",
+  "workspace_edition": "Databricks Free Edition (Serverless)",
+  "compute": {
+    "sql_warehouse": "Serverless Starter Warehouse (PRO, Serverless)",
+    "warehouse_id": "ef36d8c968a9d179",
+    "pipelines": "Serverless Lakeflow Spark Declarative Pipelines (quota: 1 active pipeline at a time)",
+    "lakebase": "Lakebase Autoscaling Postgres 18 (projects/order-pulse-lakebase, branch production, endpoint primary)"
+  },
+  "identity_label": "Single workspace owner (redacted)",
+  "experiments": {
+    "baseline": {
+      "status": "Pass",
+      "evidence_file": "00-baseline.json",
+      "summary": "Bronze 29/25; Silver 2 quarantine / 27 validated / 25 current; Gold 25 rows / 25 distinct order_ids; South 7 orders, 1,074.50, 28.57%; All regions 5/25 (20.00% vs 19.64% unweighted mean), refunded net_revenue 1,070.42; Query A mask verified (***@example.invalid); Query B and Query C match identically."
+    },
+    "exp1_lakebase": {
+      "status": "Pass",
+      "evidence_file": "01-lakebase-sync.json",
+      "schema": "workspace.order_pulse_exp1",
+      "synced_table": "workspace.order_pulse_exp1.fulfilled_orders_synced",
+      "sync_pipeline_id": "46748a1a-3527-41b9-a472-e777b82b4ff8",
+      "sync_update_id": "8ee58a24-03d0-4b48-9607-0bdfeecbfe81",
+      "summary": "Part A serving copy (25 unique non-null order_ids, no customer_email, Gold mask intact). Part B on-demand SNAPSHOT sync: initial Postgres read ORD-00002=PLACED; Delta v1 updated ORD-00002=SHIPPED; a Postgres read 10.5s after the Delta commit still returned stale PLACED; the on-demand sync was requested 10.5s after the commit, started 23.2s after the request, and finished 33.5s after the request (sync duration 10.3s); Postgres returned SHIPPED 35.2s after the request (45.7s after the Delta commit), within 5 polls at a 5s interval."
+    },
+    "exp2_jobs_repair": {
+      "status": "Pass",
+      "evidence_file": "02-lakeflow-jobs-repair.json",
+      "schema": "workspace.order_pulse_exp2",
+      "job_id": 497596732083820,
+      "run_id": 278974950195016,
+      "repair_id": 393562466725126,
+      "batch_id": "35f1578a-0a06-47d4-8a66-e8508d4d400d",
+      "summary": "Initial run (expected_count=30) succeeded extract_batch (29 rows, 1 batch_id), failed validate_batch, skipped publish_summary. Repair (expected_count=29) re-ran only validate_batch and publish_summary; extract_batch kept attempt 0 and original batch_id; published_summary wrote 1 row matching the original batch_id."
+    },
+    "exp3_checkpoints": {
+      "status": "Pass",
+      "evidence_file": "03-autoloader-checkpoints.json",
+      "schema": "workspace.order_pulse_exp3",
+      "pipeline_id": "6d18d759-10a2-43ef-9de8-df8f06fd26db",
+      "summary": "Isolated courier Auto Loader pipeline counts: Run 1 (courier_updates_01.jsonl) = 1; Run 2 (no new files, no full refresh) = 1; Run 3 (courier_updates_02.jsonl, identical payload in new filename) = 2."
+    },
+    "exp4_schema_evolution": {
+      "status": "Pass",
+      "evidence_file": "04-autoloader-schema-evolution.json",
+      "schemas": [
+        "workspace.order_pulse_exp4_add",
+        "workspace.order_pulse_exp4_rescue"
+      ],
+      "pipeline_ids": {
+        "addNewColumns": "71adb367-8a1d-4577-93ac-29ca31f56209",
+        "rescue": "feced266-ecd7-480e-997d-e51abe990ca9"
+      },
+      "summary": "addNewColumns auto-triggered a SCHEMA_CHANGE retry update (0e447065-bcc1-423a-98a0-74e015f6155e) on same checkpoint and evolved schema to add scan_id:string (null for ORD-00001, 'SCAN-002' for ORD-00002). rescue completed in one update without schema change and stored scan_id in _rescued_data."
+    },
+    "exp5_auto_cdc": {
+      "status": "Pass",
+      "evidence_file": "05-auto-cdc-late-updates.json",
+      "schemas": [
+        "workspace.order_pulse_exp5a",
+        "workspace.order_pulse_exp5b"
+      ],
+      "pipeline_ids": {
+        "run_a": "c1128f85-5092-46f9-8a8a-ce0371074307",
+        "run_b": "2033c913-a037-4061-bb07-04186b6e3e58"
+      },
+      "summary": "Run A (line_1 -> line_26 -> line_27) and Run B (line_27 -> line_26 -> line_1) both ingested 3 Bronze rows and converged in orders_current to ['ORD-00001', 'DELIVERED', '1700007260']."
+    },
+    "exp6_courier_matches": {
+      "status": "Pass",
+      "evidence_file": "06-courier-matches.json",
+      "summary": "South comparison: Baseline 7/7/1074.50, Extra match 8/7/1262.55, Corrected 7/7/1074.50. Missing-match baseline: 0 rows; excluding ORD-00001: ORD-00001 with courier_rows=0."
+    },
+    "exp7_dashboard_permissions": {
+      "status": "Blocked",
+      "evidence_file": "07-uc-dashboard-permissions.json",
+      "schema": "workspace.order_pulse_exp7",
+      "summary": "Blocked for multi-identity published AI/BI Dashboard sharing: Free Edition workspace has only 1 active user identity and 0 service principals. Unity Catalog row filters were verified in SQL on workspace.order_pulse_exp7.fulfilled_orders_rls: North filter -> 6 orders, 1,046.99 (ORD-00001 absent); South filter -> 7 orders, 1,074.50 (ORD-00004 absent); Query A email mask verified."
+    },
+    "exp8_genie": {
+      "status": "Pass",
+      "evidence_file": "08-genie-metric-views.json",
+      "genie_space_id": "01f1fadc6c43174ca6ad9e7ce140078a",
+      "benchmark_added": true,
+      "summary": "All 4 questions run in separate conversations: Q1 queried order_pulse_metrics via MEASURE(...) reproducing all 4 regional totals & rates; Q2 computed 5/25 = 20.00% (not 19.64%); Q3 and Q4 cleanly explained missing category/return and business date columns without fabricating SQL."
+    }
+  },
+  "timestamp_note": "Calendar timestamps are omitted; evidence files record elapsed offsets and measured durations in seconds."
+}

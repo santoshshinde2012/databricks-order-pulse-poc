@@ -1,0 +1,244 @@
+{
+  "add_new_columns": {
+    "pipeline_id": "71adb367-8a1d-4577-93ac-29ca31f56209",
+    "schema": "workspace.order_pulse_exp4_add",
+    "step1_update": {
+      "update_id": "a65c666b-b105-47b4-a871-184964b0aaad",
+      "state": "COMPLETED",
+      "cause": "API_CALL"
+    },
+    "step1_columns": [
+      {
+        "col": "carrier",
+        "type": "string"
+      },
+      {
+        "col": "delivery_hours",
+        "type": "double"
+      },
+      {
+        "col": "event_epoch",
+        "type": "bigint"
+      },
+      {
+        "col": "milestone",
+        "type": "string"
+      },
+      {
+        "col": "order_id",
+        "type": "string"
+      },
+      {
+        "col": "shipment_id",
+        "type": "string"
+      },
+      {
+        "col": "_rescued_data",
+        "type": "string"
+      },
+      {
+        "col": "ingested_at",
+        "type": "timestamp"
+      }
+    ],
+    "step1_count": 1,
+    "step2_update": {
+      "update_id": "eb415033-2852-4e01-b623-8b6ef1e0c821",
+      "state": "CANCELED",
+      "cause": "API_CALL"
+    },
+    "step2_auto_retry_update": {
+      "update_id": "0e447065-bcc1-423a-98a0-74e015f6155e",
+      "state": "COMPLETED",
+      "cause": "SCHEMA_CHANGE"
+    },
+    "step2_columns": [
+      {
+        "col": "carrier",
+        "type": "string"
+      },
+      {
+        "col": "delivery_hours",
+        "type": "double"
+      },
+      {
+        "col": "event_epoch",
+        "type": "bigint"
+      },
+      {
+        "col": "milestone",
+        "type": "string"
+      },
+      {
+        "col": "order_id",
+        "type": "string"
+      },
+      {
+        "col": "shipment_id",
+        "type": "string"
+      },
+      {
+        "col": "_rescued_data",
+        "type": "string"
+      },
+      {
+        "col": "ingested_at",
+        "type": "timestamp"
+      },
+      {
+        "col": "scan_id",
+        "type": "string"
+      }
+    ],
+    "step2_rows_cols": [
+      "carrier",
+      "delivery_hours",
+      "event_epoch",
+      "milestone",
+      "order_id",
+      "shipment_id",
+      "_rescued_data",
+      "ingested_at_offset_seconds",
+      "scan_id"
+    ],
+    "step2_rows": [
+      [
+        "metroship",
+        "88.1",
+        "1700003660",
+        "DELIVERED",
+        "ORD-00001",
+        "SHP-00001",
+        null,
+        0.0,
+        null
+      ],
+      [
+        "quickroute",
+        "83.5",
+        "1700003720",
+        "IN_TRANSIT",
+        "ORD-00002",
+        "SHP-00002",
+        null,
+        116.228,
+        "SCAN-002"
+      ]
+    ]
+  },
+  "rescue": {
+    "pipeline_id": "feced266-ecd7-480e-997d-e51abe990ca9",
+    "schema": "workspace.order_pulse_exp4_rescue",
+    "step1_update": {
+      "update_id": "bc9e5ef8-1bea-42fc-8801-43435bc3f5b8",
+      "state": "COMPLETED",
+      "cause": "API_CALL"
+    },
+    "step1_columns": [
+      {
+        "col": "carrier",
+        "type": "string"
+      },
+      {
+        "col": "delivery_hours",
+        "type": "double"
+      },
+      {
+        "col": "event_epoch",
+        "type": "bigint"
+      },
+      {
+        "col": "milestone",
+        "type": "string"
+      },
+      {
+        "col": "order_id",
+        "type": "string"
+      },
+      {
+        "col": "shipment_id",
+        "type": "string"
+      },
+      {
+        "col": "_rescued_data",
+        "type": "string"
+      },
+      {
+        "col": "ingested_at",
+        "type": "timestamp"
+      }
+    ],
+    "step1_count": 1,
+    "step2_update": {
+      "update_id": "ccfc8066-5373-4846-bd22-1292911a89b1",
+      "state": "COMPLETED",
+      "cause": "API_CALL"
+    },
+    "step2_columns": [
+      {
+        "col": "carrier",
+        "type": "string"
+      },
+      {
+        "col": "delivery_hours",
+        "type": "double"
+      },
+      {
+        "col": "event_epoch",
+        "type": "bigint"
+      },
+      {
+        "col": "milestone",
+        "type": "string"
+      },
+      {
+        "col": "order_id",
+        "type": "string"
+      },
+      {
+        "col": "shipment_id",
+        "type": "string"
+      },
+      {
+        "col": "_rescued_data",
+        "type": "string"
+      },
+      {
+        "col": "ingested_at",
+        "type": "timestamp"
+      }
+    ],
+    "step2_rows_cols": [
+      "carrier",
+      "delivery_hours",
+      "event_epoch",
+      "milestone",
+      "order_id",
+      "shipment_id",
+      "_rescued_data",
+      "ingested_at_offset_seconds"
+    ],
+    "step2_rows": [
+      [
+        "metroship",
+        "88.1",
+        "1700003660",
+        "DELIVERED",
+        "ORD-00001",
+        "SHP-00001",
+        null,
+        0.0
+      ],
+      [
+        "quickroute",
+        "83.5",
+        "1700003720",
+        "IN_TRANSIT",
+        "ORD-00002",
+        "SHP-00002",
+        "{\"scan_id\":\"SCAN-002\",\"_file_path\":\"/Volumes/workspace/order_pulse_exp4_rescue/raw_4r/courier_updates_03.jsonl\"}",
+        154.395
+      ]
+    ]
+  }
+}

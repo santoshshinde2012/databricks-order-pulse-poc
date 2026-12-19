@@ -1,0 +1,230 @@
+{
+  "genie_space_id": "01f1fadc6c43174ca6ad9e7ce140078a",
+  "genie_space_title": "Retail Order Pulse",
+  "query_b_reference": {
+    "cols": [
+      "region",
+      "order_count",
+      "net_revenue",
+      "refund_rate_pct",
+      "avg_delivery_hours"
+    ],
+    "rows": [
+      [
+        "south",
+        "7",
+        "1074.5",
+        "28.57",
+        "60.1"
+      ],
+      [
+        "north",
+        "6",
+        "1046.99",
+        "33.33",
+        "37.2"
+      ],
+      [
+        "west",
+        "6",
+        "857.03",
+        "16.67",
+        "52.9"
+      ],
+      [
+        "east",
+        "6",
+        "757.17",
+        "0.00",
+        "70.7"
+      ]
+    ]
+  },
+  "query_c_metric_view_reference": {
+    "cols": [
+      "region",
+      "order_count",
+      "net_revenue",
+      "refund_rate_pct",
+      "avg_delivery_hours"
+    ],
+    "rows": [
+      [
+        "south",
+        "7",
+        "1074.5",
+        "28.57",
+        "60.1"
+      ],
+      [
+        "north",
+        "6",
+        "1046.99",
+        "33.33",
+        "37.2"
+      ],
+      [
+        "west",
+        "6",
+        "857.03",
+        "16.67",
+        "52.9"
+      ],
+      [
+        "east",
+        "6",
+        "757.17",
+        "0.0",
+        "70.7"
+      ]
+    ]
+  },
+  "conversations": [
+    {
+      "question": "What is net revenue and refund rate by region?",
+      "conversation_id": "01f1fbb2465012b4a762490ae0c13c02",
+      "message_id": "01f1fbb2466715d7853e1f42f10fb07a",
+      "status": "COMPLETED",
+      "error": null,
+      "attachments": [
+        {
+          "attachment_id": "01f1fbb2482314bdbc8fc7ba75f7d77b",
+          "text": null,
+          "query_sql": "SELECT `region`, MEASURE(`net_revenue`) AS `net_revenue`, MEASURE(`refund_rate`) AS `refund_rate`\nFROM `workspace`.`order_pulse_gold`.`order_pulse_metrics`\nWHERE `region` IS NOT NULL\nGROUP BY ALL",
+          "query_description": "You want to see the net revenue and refund rate for each region, excluding any entries where the region is not specified.",
+          "query_result_cols": [
+            "region",
+            "net_revenue",
+            "refund_rate"
+          ],
+          "query_result_rows": [
+            [
+              "north",
+              "1046.99",
+              "0.3333333333333333"
+            ],
+            [
+              "south",
+              "1074.5",
+              "0.2857142857142857"
+            ],
+            [
+              "east",
+              "757.17",
+              "0.0"
+            ],
+            [
+              "west",
+              "857.0300000000001",
+              "0.16666666666666666"
+            ]
+          ]
+        },
+        {
+          "attachment_id": "01f1fbb248d71074aba71c910220ac8f",
+          "text": null,
+          "query_sql": null,
+          "query_description": null
+        },
+        {
+          "text": "Net revenue and refund rate by region are as follows:\n- **North:** Net revenue $1046.99, refund rate 33.33%\n- **South:** Net revenue $1074.50, refund rate 28.57%\n- **East:** Net revenue $757.17, refund rate 0.00%\n- **West:** Net revenue $857.03, refund rate 16.67%\nThe **south** region has the highest net revenue, while the **north** region has the highest refund rate.",
+          "query_sql": null,
+          "query_description": null
+        },
+        {
+          "attachment_id": "01f1fbb24a2b17ecbff4cfc5c6eb6df1",
+          "text": "Would you prefer to see gross revenue and refund rate by region instead of net revenue?",
+          "query_sql": null,
+          "query_description": null
+        },
+        {
+          "attachment_id": "01f1fbb24a2e1cb19efe8352b7573f85",
+          "text": null,
+          "query_sql": null,
+          "query_description": null
+        }
+      ]
+    },
+    {
+      "question": "What percentage of all orders were refunded?",
+      "conversation_id": "01f1fbb247f816d3b104f90e6a089519",
+      "message_id": "01f1fbb248001c4587dfe75f74171f85",
+      "status": "COMPLETED",
+      "error": null,
+      "attachments": [
+        {
+          "attachment_id": "01f1fbb24a221c30afa7633335ca5132",
+          "text": null,
+          "query_sql": "SELECT try_divide(100.0 * COUNT(*) FILTER (WHERE `status` = 'REFUNDED'),COUNT(*)) AS refunded_percentage FROM `workspace`.`order_pulse_gold`.`fulfilled_orders`",
+          "query_description": "You want to see what percentage of all orders have been refunded.",
+          "query_result_cols": [
+            "refunded_percentage"
+          ],
+          "query_result_rows": [
+            [
+              "20.00000000000000"
+            ]
+          ]
+        },
+        {
+          "attachment_id": "01f1fbb24ae010e8ae961067280be05d",
+          "text": null,
+          "query_sql": null,
+          "query_description": null
+        },
+        {
+          "text": "The percentage of all orders that were refunded is **20%**. This value is calculated based on the total number of orders in the dataset.",
+          "query_sql": null,
+          "query_description": null
+        }
+      ]
+    },
+    {
+      "question": "Which product category had the highest physical return rate?",
+      "conversation_id": "01f1fbb2499e1a20bfa77f611c62117b",
+      "message_id": "01f1fbb249a91b35ac4c6c8b2f698647",
+      "status": "COMPLETED",
+      "error": null,
+      "attachments": [
+        {
+          "attachment_id": "01f1fbb24b0b1817a23a193d4ba0cba6",
+          "text": "This question is irrelevant because there is no column for product category or physical return rate in the available tables. The schema only includes order, customer, region, status, carrier, and delivery metrics.",
+          "query_sql": null,
+          "query_description": null
+        },
+        {
+          "attachment_id": "01f1fbb24b961b2f8176b1b494cdd803",
+          "text": null,
+          "query_sql": null,
+          "query_description": null
+        }
+      ]
+    },
+    {
+      "question": "How much did we sell yesterday?",
+      "conversation_id": "01f1fbb24b3618dea45370ca03eb500c",
+      "message_id": "01f1fbb24b40162e835df6a4c46b2e2d",
+      "status": "COMPLETED",
+      "error": null,
+      "attachments": [
+        {
+          "attachment_id": "01f1fbb24efa1cea8d4be2bcb131f31b",
+          "text": "There is no column in the available tables that represents the order date, so it is not possible to answer how much was sold yesterday. If you can specify which column tracks the order date, I can help further.",
+          "query_sql": null,
+          "query_description": null
+        },
+        {
+          "attachment_id": "01f1fbb24fc41da19d78dd19edeadf57",
+          "text": null,
+          "query_sql": null,
+          "query_description": null
+        }
+      ]
+    }
+  ],
+  "serialized_space_available": true,
+  "benchmark": {
+    "added": true,
+    "note": "Added checked SQL benchmark for 'What percentage of all orders were refunded?' (expected 20.00%) via Genie Space PATCH API."
+  }
+}
